@@ -1,0 +1,18 @@
+# ---- 原始素材与运行日志（含本机路径，不入库）----
+notes/
+reference/
+
+# ---- 中间产物 ----
+export/*.fbx
+export/*.obj
+*.blend1
+*.tmp
+
+# ---- 系统 ----
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ---- 注意 ----
+# reference/ 与 notes/ 保留在本地：前者是官方游戏资源（受版权保护），
+# 后者包含本机绝对路径。二者都不应进入公开仓库。

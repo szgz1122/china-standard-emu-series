@@ -1,0 +1,426 @@
+# 开发日志 / Development Log
+
+> **项目**：中国标准动车组系列 / China Standard EMU Series
+> **仓库**：待创建（GitHub: szgz1122）
+> **本地根目录**：`K:\TF3Data\china-standard-emu-series`
+> **约定**：
+> - 每完成一段实质工作就追加一条日志，写清楚「做了什么 / 结论 / 产出物 / 下一步」
+> - 所有对外文件（README / LICENSE / 开源声明 / mod 简介）必须**中英双语**
+> - 开源立场：彻底开源，不做任何 DRM / 平台锁 / 验证
+
+---
+
+## 2026-12-05
+
+### 01. 环境确认：确认工作区与游戏版本
+
+- 确认 `K:\SteamLibrary\steamapps\common\Transport Fever 3` 为 **Transport Fever 3**（Steam AppID `3493540`，buildid `26643808`）根目录。
+- 版本信息：Deluxe Upgrade Pack + Preorder Pack 两个 DLC；`base\` 为官方内容，`mods\release\` 为官方 mod，`api\tealdef\` 为 Teal 类型定义，`model_editor\` 为官方模型编辑器。
+- 关键认知修正：官方 mod 结构是 `mod.json` + `strings.json` + `content/vehicle/train/<name>/`，**不是** `_metadata/modinfo.json` + `content/vehicles/rail/`（后者来自外部讨论的推测）。
+
+### 02. 前置障碍：mod.io 路径修复
+
+**问题**：游戏「加载游戏」界面的 mod 列表丢失正式名与缩略图，退化为 `modId (数字ID)`；而「模组中心」正常。
+
+**诊断过程**：
+1. 游戏日志（`<USERDATA>\crash_dump\stdout.txt`）显示每个 mod 都触发 `attempting to read legacy info from mod.json` 警告，数量按新旧日志对比为 **157 条**，且 `Multiple (2) mods with same id` 多达 **1099 条**。
+2. 定位到 mod.io 元数据 `state.json` 的 `PathOnDisk` 全部记录为 `C:\Users\Public\mod.io\...`，而游戏实际扫描的是 `<game>\mods\mod.io\...`（K 盘），两者对不上。
+3. 根因：用户曾用 `mklink /J "C:\Users\Public\mod.io" "<game>\mods\mod.io"` 把 mod 数据迁到游戏目录，导致数据同时被 `BuiltInMods`（扫 `<game>\mods\`）和 `Modio`（扫 `C:\Users\Public\mod.io`）两个来源各扫一遍，游戏选中了无元数据的那份。
+
+**修复**：
+- 数据真实位置迁至 `K:\TF3Data\mod.io`（同盘 rename，13 ms 完成）。
+- `C:\Users\Public\mod.io` 重建为指向 `K:\TF3Data\mod.io` 的 junction。
+- `<game>\mods\mod.io` 只留空壳（`10640` 下为空），使 BuiltInMods 扫不到任何 mod。
+
+**验证**：重启游戏后日志 `legacy info` 警告 **157 → 0**，`Multiple (2)` **1099 → 1**（唯一命中是 mod 名 `diesel_multiple_unit` 的字面误报）；界面恢复正式名称与缩略图。
+
+### 03. GitHub 账号与开源方向确认
+
+- 账号 `szgz1122`（显示名 `xlszgz`），已有公开仓库 `DSH-plugins`。
+- 自研 TF3 mod 源码计划开源到同一账号下（单开仓库）。
+- 项目立场：公开高质量作品对冲社区「付费入群/私域分发」潜规则；不做技术锁，精力放在内容质量。
+
+### 04. 项目定名与目录建立
+
+- 中文名：**中国标准动车组系列**
+- 英文名：**China Standard EMU Series**
+- 本地根目录：`K:\TF3Data\china-standard-emu-series`
+- 目录骨架：`docs/`（文档）、`reference/`（原始资料）、`notes/`（临时记录）
+
+### 05. 首个练手项目敲定
+
+- **目标**：官方 CR400AF 的**重联版本**——补上官方未启用的头车车钩。
+- 意义：用最小改动跑通「建模 → 导出 → 定义 → 游戏内验证 → 上传」全链路，再谈原创车型。
+
+### 06. 官方模型提取
+
+- 资源来源：`base\content\vehicle\train\fuxing_hao.zip`（87.5 MB，239 个条目）。
+- 解包到 `reference\official\fuxing_hao\`。
+- 结构：
+  - `.mdl` 3 个：`fuxing_hao_front.mdl`（28.6 KB）、`_middle1.mdl`（33.8 KB）、`_middle2.mdl`（40.9 KB）
+  - `fuxing_hao.mu.lua`（627 字节）：8 节编组，仅 `forward = true/false`，**无 coupling 字段**
+  - `mat/` 9 个 `.mtl` + 7 张 `.dds`（最大 22 MB）
+  - `msh/` 76 `.msh` + 76 `.blob`
+  - `ani/` 40 个车门动画
+- 另解包 `toyama_8000.zip`（位于 `base\content\vehicle\tram\`）作为车钩范例。
+
+### 07. 重联参考照片
+
+- 来源：中国铁路公众号「复兴号"亲"上了」等报道。
+- 下载 7 张到 `reference\photos\coupling\`，含：
+  - `04-coupling-work.jpg`：**车钩对接特写**——鼻锥盖板打开、Scharfenberg 车钩露出
+  - `02-side.jpg`：动车所内两列联挂侧面
+  - `05-coupling.gif`：联挂作业动图
+- 关键事实：重联后 **8 号与 9 号车厢之间无法相互通行**。
+
+### 08. 车钩机制破解（技术链路核心）
+
+- 范例 `toyama_8000.mdl` 中的车钩节点：
+  ```lua
+  {
+      animations = {
+          has_previous_off = { params = { id = "/vehicle/shared/ani/has_previous_off.ani" }, type = "FILE_REF" },
+          has_previous_on  = { params = { id = "/vehicle/shared/ani/has_previous_on.ani" },  type = "FILE_REF" },
+      },
+      materials = { ... },
+      mesh = "msh/front_coupler_lod0.msh",
+      name = "front_coupler",        -- 引擎靠节点名识别
+      transf = { 1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1 },
+  }
+  ```
+- 收放机制：`has_previous_on.ani` 为单位矩阵（正常显示），`has_previous_off.ani` 为零矩阵（**缩放为 0 即隐藏**）。
+- 结论：官方 CR400AF 头车 `.mdl` 26 个节点里**没有 `front_coupler` / `back_coupler`**，这就是全部缺口。
+
+### 09. 网格格式解析
+
+- `.msh` 是 **Lua 文本**（描述顶点/索引布局），`.blob` 是二进制数据。
+- `front_body_lod0`：`position offset=0, count=42612, numComp=3` → float32 解析得 **14204 个顶点**（其中 120 行为填充值）。
+- 实测几何：
+  | 轴 | 范围 | 对应 |
+  |---|---|---|
+  | x | -12.577 ~ 15.348 | 车长 27.925 m |
+  | y | -1.662 ~ 1.662 | 车宽 3.324 m |
+  | z | -1.000 ~ 4.185 | 车高 ≈ 5.19 m |
+- 鼻锥方向：x = +15.35 端截面 **1.96 × 1.62 m**（钝头）为**车头**；x = -12.58 端截面 3.31 × 3.85 m 为**车尾**。
+
+### 10. 重联结合处渲染
+
+- 用 Python + Pillow 直接从顶点画包络线，产出：
+  - `env_pair_top.png` / `env_pair_side.png`：两车鼻锥对鼻锥的对接形态
+  - `env_nose_top.png` / `env_nose_side.png`：单节鼻锥特写
+- **视觉结论**：官方重联 = 两个钝头鼻锥直接贴合，中间没有任何车钩/连接件/鼻锥开合。
+
+### 11. 工具链踩坑记录
+
+- `ModelEditor.exe` 直接启动报 `找不到 alut.dll` → 需把游戏根目录加入 `PATH` 或作为工作目录。
+- 首次运行会生成 `<USER_HOME>\AppData\Roaming\Transport Fever 3\model_editor_settings_v13.lua`，其中 `installPath` 与 `userDataPath` 为空，需填：
+  - `installPath = "K:/SteamLibrary/steamapps/common/Transport Fever 3"`
+  - `userDataPath = "D:/APP/steam/userdata/<STEAM_ID>/3493540/local"`
+- `FbxImportPlugin` 加载失败（缺依赖，system:126）——Blender FBX 路线暂不可用，待修。
+- ModelEditor 的 `Select file...` 自绘对话框不接受模拟点击，暂未能在其中打开模型。
+
+### 12. 重联车钩：模型方案与渲染验证
+
+**需求确认**：不做连挂动画，只需要一个**带常驻可见车钩的新头车模型**，两组及以上列车重联后车钩可见。
+
+**网格格式最终修正**（重要）：
+- `.msh` 中 `offset` 与 `count` 的单位是**字节**，各段加总恰好等于 blob 大小：
+  `42612 + 52752 + 31260 + 118816 + 4×93000 = 617440` ✅
+- `front_body_lod0` 的真实数据：**3551 顶点**、**46500 个 uint16 索引**（15500 三角形），索引最大值 3550 ✅
+- 此前按 float32 连续读取 42612 个值，会把 uv0 数据误当成顶点（表现为大量拉伸三角形）。
+
+**车钩几何**：程序生成 Scharfenberg 式样——颈部圆柱（r=0.115 m、长 0.60 m）+ 锁闭头（0.50×0.40×0.36 m）+ 前端面；共 58 顶点 / 104 三角形。安装位置：鼻锥尖端 `x = 15.348`、高度 `z = 1.02 m`。
+
+**渲染**：自写软渲染器（旋转 + 正交投影 + flat shading + 画家算法），输出：
+- `FINAL_coupled_coupler_side.png`：两车鼻锥对接侧视，车钩清晰可见（主图）
+- `FINAL_coupled_coupler.png`：斜视视角
+- `render_coupled_v2.png`：双车全景
+
+**结论**：技术路线成立——从官方网格解析、到生成车钩、到可视化验证，全链路已打通。
+
+### 13. 官方 ModelEditor 渲染尝试（受阻）
+
+**目标**：用官方 ModelEditor 输出带 PBR 材质与光影的渲染图（非自写渲染器）。
+
+**已解决的问题**：
+- `alut.dll` 缺失：启动时把游戏根目录加入 `PATH` 即可。
+- 首次运行生成 `%APPDATA%\Transport Fever 3\model_editor_settings_v13.lua`，需填写：
+  - `installPath = "K:/SteamLibrary/steamapps/common/Transport Fever 3/"`
+  - `userDataPath = "D:/APP/steam/userdata/<STEAM_ID>/3493540/local/"`
+- 建立了本地开发 mod：`<game>\mods\china_standard_emu_dev\`
+  - `mod.json`（modId / name / visible:false）
+  - `content\vehicle\train\fuxing_hao` → junction → `reference\official\fuxing_hao`
+- 编辑器能扫到该 mod（日志：`attempting to read legacy info from mod.json for mods/china_standard_emu_dev/`），文件浏览器能列出 `base > vehicle > train > fuxing_hao` 下的三个 `.mdl`。
+
+**受阻点**：
+- `Select file...` 是 ImGui 风格自绘对话框，**不响应合成鼠标/键盘事件**——单击、双击、方向键+回车、点击右下角 `Open` 按钮全部无效，`Open` 始终为灰色（未选中状态）。
+- 编辑器启动时固定选择 `example_mod_1`，`lastOpenedMod` 配置项无法改变这一行为。
+
+**结论**：界面交互必须由真人鼠标完成；命令行/配置注入这条路暂时走不通。
+
+### 14. 车钩 Mod 打包完成（待游戏验证）
+
+**产出**：`<game>\mods\china_standard_emu_dev\`（87.7 MB，230 个文件）
+
+**组成**：
+- `mod.json`：`modId = china_standard_emu_dev`，`visible: true`
+- `content\vehicle\train\fuxing_hao\`：官方模型全量副本（227 文件），**非 junction**
+- 新增网格：`msh\front_coupler_lod0.msh`（691 B）+ `.blob`（213,248 B），取自 `toyama_8000`
+
+**mdl 修改**：在 lod0 的 `children` 末尾（`front_comp_grp` 之后）插入节点：
+
+```lua
+{
+    animations = {
+        has_previous_off = { params = { id = "/vehicle/shared/ani/has_previous_off.ani" }, type = "FILE_REF" },
+        has_previous_on  = { params = { id = "/vehicle/shared/ani/has_previous_on.ani" },  type = "FILE_REF" },
+    },
+    materials = { "mat/fuxing_hao.mtl" },
+    mesh = "msh/front_coupler_lod0.msh",
+    name = "front_coupler",
+    transf = { 1,0,0,0, 0,1,0,0, 0,0,1,0, 9.175, 0, 0.48, 1 },
+}
+```
+
+**位置换算**：toyama 车钩原坐标 x 5.413~6.935、z 0.358~0.717；平移到鼻锥尖端外 0.76 m 处（x +9.175、z +0.48），车钩前端落在 `x ≈ 16.11`、高度 `z ≈ 1.02`。
+
+**待验证**：
+1. 游戏能否识别并加载该 mod（是否覆盖 base 的 `fuxing_hao`）
+2. 重联时 `has_previous_on/off` 是否按预期缩放车钩
+3. 车钩尺寸/位置是否需要微调
+
+**回滚方式**：删除 `<game>\mods\china_standard_emu_dev\` 即可，不影响官方文件。
+
+### 15. 首次实机测试失败与修正（关键教训）
+
+**用户实测反馈**：
+1. 游戏里出现**两个「复兴号」车型**（不应新增车型）
+2. 编队里**多节车厢不渲染**，只剩头车
+3. 重联结合处**没有车钩**
+
+**根因（游戏日志证实）**：
+```
+Referenced sound set not found: china_standard_emu_dev::/vehicle/train/shared/sound/train_electric_modern.snd
+Referenced transformator not found: china_standard_emu_dev::/vehicle/train/shared/default_train.trf
+Texture error: Could not find texture 'china_standard_emu_dev::/vehicle/shared/mat/tex/dirt_albedo.dds'
+```
+
+**每个 mod 是独立的资源命名空间**（`<modId>::/...`），mdl 里写的 `/vehicle/shared/...` 会被解析为**该 mod 内部路径**，不会回退到 base。
+
+因此「把官方 227 个文件全量复制进 mod」等于：
+- 造出一辆独立的「新复兴号」（多车型）
+- 但它引用的共享资源（声音、转向架、共享贴图、共享动画）在 mod 内不存在 → 中间车渲染失败
+
+**修正方案**：mod 只放**改动的文件**，其余全部回落 base。
+
+**当前 mod 内容（240 KB）**：
+```
+mod.json
+content\vehicle\train\fuxing_hao\fuxing_hao_front.mdl      28.5 KB（已加车钩节点）
+content\vehicle\train\fuxing_hao\mat\fuxing_hao.mtl          2.6 KB
+content\vehicle\train\fuxing_hao\msh\front_coupler_lod0.msh      0.7 KB
+content\vehicle\train\fuxing_hao\msh\front_coupler_lod0.msh.blob 208.2 KB
+```
+全量副本备份在 `notes\mod_full_backup\`。
+
+**新的风险点**：mdl 引用的 `/vehicle/shared/ani/has_previous_on.ani` 等共享动画若同样被隔离，车钩将不显示。若实测仍失败，需把对应共享资源一并补进 mod。
+
+### 16. 第二轮修正：资源要全，车辆定义要删
+
+**第二轮实测**：车型重复问题解决（只剩一个复兴号）✅，但车钩仍不显示 ❌。
+
+**原因（日志证实）**：mod 内 mdl 引用的 `msh/*.msh` 全部在自己的命名空间下解析：
+
+```
+- china_standard_emu_dev::/vehicle/train/fuxing_hao/msh/front_glass1_frt_lod0.msh
+- china_standard_emu_dev::/vehicle/train/fuxing_hao/msh/front_interior_lod0.msh
+...
+```
+
+即：**只放 mdl 不够，所有子资源必须在 mod 内齐备**；而全量复制又多车型——矛盾的根源是 **`.mu.lua` 车辆定义**。
+
+**本轮方案**：
+1. 恢复全量资源（229 文件，87.7 MB）
+2. **删除 `fuxing_hao.mu.lua`** ← 车辆定义才是「多一种车型」的元凶
+3. 补入共享动画 `vehicle/shared/ani/has_previous_on.ani` / `has_previous_off.ani`（从 `base\content\vehicle\shared.zip` 提取）
+
+**待验证**：
+- 车型是否仍只有一个
+- 车钩是否随重联显示
+
+### 17. 第三轮修正：补齐共享资源库（关键突破）
+
+**第三轮实测**：仍无车钩。
+
+**真凶（日志原文）**：
+```
+* china_standard_emu_dev::/vehicle/train/fuxing_hao/fuxing_hao_front.mdl was removed because the following resources were missing:
+    - china_standard_emu_dev::/vehicle/shared/ani/back_backward_parts_off.ani
+    - china_standard_emu_dev::/vehicle/shared/ani/front_forward_parts_on.ani
+    - china_standard_emu_dev::/vehicle/train/emissive/train_all_lights.mtl
+    - china_standard_emu_dev::/vehicle/train/emissive/train_red_lights.mtl
+```
+
+**mdl 被游戏直接剔除**，根本没进入渲染——所以怎么改都没反应。
+
+**根因**：官方复兴号依赖 base 的**共享资源库**（动画、发光材质、转向架、声音），mod 独立命名空间里一个都没有，mdl 校验不过就被丢弃。
+
+**本轮修正**：把三个共享包解进 mod（注意内部路径前缀不同）：
+| 源包 | 内部前缀 | 目标 |
+|---|---|---|
+| `base\content\vehicle\shared.zip` | `shared/` | `content\vehicle\` |
+| `base\content\vehicle\train\shared.zip` | `shared/` | `content\vehicle\train\` |
+| `base\content\vehicle\train\emissive.zip` | `emissive/` | `content\vehicle\train\` |
+
+**mod 现状**：460 文件 / 153.3 MB，`fuxing_hao.mu.lua` 已删（避免多车型）。
+
+**教训**：TF3 的 mod 是**完全自包含**的命名空间，任何 mdl 的依赖（共享动画/材质/贴图/声音）都必须在自己包里备齐，否则整个 mdl 被静默剔除。
+
+### 18. 转向独立车型方案：CR400AF 重联
+
+**第四轮实测**：补齐共享资源后仍无车钩，说明「mod 覆盖 base 车辆」这条路在 TF3 上不成立。
+
+**决定**：改为**独立新车型**，用户确认接受。
+
+**命名**：`CR400AF 重联`（内部 ID `cr400af_coupled`；术语纠正：国铁称「重联」，非「重连」）
+
+**实现**：
+- 目录：`content\vehicle\train\cr400af_coupled\`（以官方 `fuxing_hao` 全量资源为底）
+- 车辆定义：`cr400af_coupled.mu.lua`（8 节编组，与原版一致）
+- 头车 mdl：`fuxing_hao_front.mdl`，含 `front_coupler` 节点（车钩网格 `msh/front_coupler_lod0.msh`）
+- 双语字符串：`strings.json`
+  - `VEHICLE_MULTIPLEUNIT_CR400AF_COUPLED_NAME` = `CR400AF 重联`
+- 共享资源：`vehicle\shared\`、`vehicle\train\shared\`、`vehicle\train\emissive\` 均已补入
+
+**mod 现状**：462 文件 / 153.3 MB。
+
+### 19. 新车型加载成功，转向常驻车钩验证
+
+**第五轮实测**：新车型出现但车钩仍不可见。
+
+**日志关键信息**：
+```
+✅ Verify model: .../cr400af_coupled/fuxing_hao_front.mdl
+✅ was removed because ... → 0 条（不再被剔除）
+```
+**模型这次真的加载成功了**（此前几轮都是被静默剔除）。所以问题只剩**动画层**：`has_previous_on/off` 在重联时未被触发，车钩被缩放到 0。
+
+**本轮改动**：暂时移除 `animations` 块，让车钩**常驻可见**，用于分离「动画问题」与「位置/网格问题」。
+
+**判断逻辑**：
+- 常驻后车钩出现 → 之前是动画触发条件问题，改触发方式即可
+- 常驻后仍不出现 → 位置变换或网格本身问题，需调 `transf` 或换车钩模型
+
+### 20. 车钩模型重做（Scharfenberg 造型）
+
+**第六轮实测**：车钩终于显示出来了 ✅，但：
+1. 尺寸偏小、位置偏低，从鼻锥外侧斜插
+2. 形态是 toyama 的电车车钩，不像高铁
+3. **鼻锥整流罩仍闭合**（官方模型本身是封闭壳体）
+
+**本轮改动**：
+- 程序化生成 Scharfenberg 式车钩（58 顶点 / 104 三角形）：
+  - 颈部圆柱 r=0.125、长 0.56（x 15.00–15.56）
+  - 头部箱体 0.42×0.34×0.30（x 15.51–15.93）
+  - 锁闭凸台 0.10×0.22×0.18（x 15.91–16.01）
+  - 高度统一 z=1.03
+- 编码为 TF3 `.msh`（Lua 描述）+ `.blob`（二进制），字节偏移自洽（5280 = 预期值 ✅）
+- mdl 的 `transf` 改为单位矩阵（几何已含绝对坐标）
+
+**遗留问题**：鼻锥整流罩打开——官方 `front_body_lod0` 是闭合网格，需要切开口。方案：删除鼻锥前端指定区域的三角形形成洞口，再让车钩从洞口伸出。
+
+### 21. 崩溃修复：索引组长度不一致
+
+**实机崩溃**：
+```
+Configuration error — Corrupted mesh indices: mesh index out of range.
+File: mods/china_standard_emu_dev/content/vehicle/train/cr400af_coupled/msh/front_body_lod0.msh
+```
+
+**原因**：切网格后重新编码时，把 **position 的索引复制了 4 份**。
+
+但四组索引指向的是**各自不同的顶点数组**：
+
+| 属性 | 顶点数 | 索引上限 |
+|---|---|---|
+| position | 3551 | 3550 |
+| uv0 | 6594 | 6593 |
+| normal | 2605 | 2604 |
+| tangent | 7426 | 7425 |
+
+直接复制必然导致 uv/normal/tangent 越界。
+
+**修复**：四组索引各自按同一个 `keep` 掩码切片，并校验每组最大值不超过其数组长度。
+
+**验证**：`check pos: True  uv: True  nrm: True  tan: True`，15272 三角形，blob 611968 字节。
+
+**另一条报错**（创建沙盒时）：
+```
+Error: Skipping corrupted terrain alignment (create_proposal_data.cpp:2070)
+```
+与 mod 无关，属地形对齐的独立问题，暂不处理。
+
+### 22. 管线转向：Blender 建模 + 官方编辑器上材质
+
+> **想法来源：桃粉达使**
+
+**新流程**：
+```
+官方 .msh（二进制网格）
+   ↓ 导出
+Blender：车钩建模、鼻锥开口切割
+   ↓ 导出 FBX 白模
+ModelEditor：导入 FBX，挂官方材质参数
+   ↓
+导出 TF3 .msh
+   ↓
+打包 mod
+```
+
+**素材策略**：
+- 第一个 mod 是改造官方车辆 → **复用官方贴图与材质数据**
+- 后续原创车型 → 自己制作并导入贴图
+
+**环境现状**：
+| 项 | 状态 |
+|---|---|
+| Blender | **未安装**（需先安装） |
+| `model_editor\plugins\FbxImportPlugin.dll` | 存在（2 MB） |
+| `model_editor\plugins\libfbxsdk.dll` | 存在（7.8 MB） |
+| 插件加载 | 失败，`boost::dll::shared_library::load()` → `system:126`（缺间接依赖） |
+
+**待办**：
+1. 安装 Blender
+2. 修复 FBX 插件依赖（否则 ModelEditor 无法导入/导出 FBX）
+3. 打通 `.msh → Blender` 的导入路径（可能需要写转换脚本或借助 ModelEditor 的导出功能）
+
+### 23. 收尾：安全清理与仓库准备
+
+**安全扫描结果**（对项目内全部文本文件）：
+| 内容 | 位置 | 处理 |
+|---|---|---|
+| Steam ID `478348711` | `devlog.md` ×3 | 已替换为 `<STEAM_ID>` |
+| 用户名 `Guoya` | `devlog.md` ×1 | 已替换为 `<USER>` |
+| `C:\Users\...` 绝对路径 | `notes\*.txt` ×13 | 整个 `notes/` 排除出仓库 |
+| AppID `3493540` | `devlog.md` ×4 | 保留（公开信息，非个人信息） |
+
+**仓库准备**：
+- `.gitignore`：排除 `notes/`（本机日志）、`reference/`（官方资源，版权与体积）、`export/*.fbx`（中间产物）
+- `README.md`：中英双语，含项目立场、进度表、工具链、许可证、致谢（桃粉达使）
+
+**环境阻塞**：
+- 本机**未安装 git**（无 system / portable / IDE 自带）
+- 无 GitHub 凭证（无 `.git-credentials`、无 SSH key、无 gh CLI）
+- 因此无法从本机直接推送，需先安装 git 并完成认证
+
+### 下一步
+
+1. 安装 git 并配置 GitHub 认证
+2. 初始化仓库、提交、推送
+3. 继续打通「官方材质回挂 → 导出 .msh」环节
+
+1. 把车钩几何导出为游戏可用的 `.msh` + `.mdl` 节点（`front_coupler` / `back_coupler`）。
+2. 验证 mod 覆盖 base 资源的方式（本地开发 mod 如何加载 / 替换官方 `fuxing_hao`）。
+3. 决定车钩的材质与贴图方案（复用 `fuxing_hao.mtl` 还是新建）。
+4. 修 `FbxImportPlugin` 或绕开，打通 Blender → TF3 的资产管线。
+5. 创建 GitHub 仓库，放入双语 README 与开源声明。
