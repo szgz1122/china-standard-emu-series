@@ -1,4 +1,4 @@
-# 开发日志 / Development Log
+﻿# 开发日志 / Development Log
 
 > **项目**：中国标准动车组系列 / China Standard EMU Series
 > **仓库**：待创建（GitHub: szgz1122）
@@ -413,10 +413,27 @@ ModelEditor：导入 FBX，挂官方材质参数
 - 无 GitHub 凭证（无 `.git-credentials`、无 SSH key、无 gh CLI）
 - 因此无法从本机直接推送，需先安装 git 并完成认证
 
+### 24. git 就绪与首次提交
+
+**git 安装**（本机原先完全没有）：
+- 来源：npmmirror 镜像 `registry.npmmirror.com/-/binary/git-for-windows/`
+  （GitHub 直连失败，镜像可达）
+- 版本：`PortableGit-2.56.1.2-64-bit`（66.4 MB）
+- 位置：`D:\APP\PortableGit\`，免安装、免管理员权限
+- 用法：`D:\APP\PortableGit\cmd\git.exe`
+
+**仓库初始化**：
+- 分支：`main`
+- 首次提交：`d15e427 feat: initialize China Standard EMU Series project`
+- 内容：9 个文件 / 877 行
+- `.git` 体积：50 KB（`.gitignore` 正确排除了 notes/ 与 reference/）
+
+**推送完成**：2026-12-05，`main` -> `origin/main`（`d15e427`），远端 9 个文件全部就位。认证方式：git 凭证管理器（浏览器授权，未使用 PAT）。
+
 ### 下一步
 
-1. 安装 git 并配置 GitHub 认证
-2. 初始化仓库、提交、推送
+1. 在 GitHub 创建仓库并提供认证（PAT 或 SSH）
+2. 推送 `main` 分支
 3. 继续打通「官方材质回挂 → 导出 .msh」环节
 
 1. 把车钩几何导出为游戏可用的 `.msh` + `.mdl` 节点（`front_coupler` / `back_coupler`）。
