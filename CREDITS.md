@@ -27,12 +27,12 @@ This project credits openly. Below we distinguish **assets actually borrowed/ada
 
 > **AI重建 / AI Rebuilt** 在本项目中的含义：由 AI（昔涟 / Cyrene）在 Blender 中自行生成或改造几何，没有复制第三方的顶点、网格或贴图；只借鉴了公开的机械原理、真实照片或他人作品的设计思路，并在下方致谢。
 
-### CR400AF 展开式整流罩原型
-- **文件 / Files**：`msh/fuxing_open_cowl_lod0.msh(.blob)`（外罩：官方 CR400AF 鼻锥曲面改造，508 三角面；深色内衬：924 三角面），材质 `mat/fuxing_cowl_cavity.mtl` + 自绘纯色 `mat/tex/cowl_cavity_dark.tga`。
-- **生成脚本 / Generator**：`tools/build_fuxing_open_cowl_blender.py`（Blender 3.6，可复现）。
-- **做法 / Method**：以 Urban Games 官方 CR400AF `front_body_lod0.msh` 的表面为素材，在 Blender 中复制出前段壳体制成外罩，切掉前端形成椭圆开口并把壳面向外撑开；另复制完整鼻尖作略鼓出的深色内衬以遮挡原闭合鼻锥。不包含任何第三方 mod 的几何。
-- **状态 / Status**：**首版结构原型（Prototype v0.1）**。目前是简化的环形张口 + 深色腔体外观，尚未细化为实车的分片铰接/四连杆花瓣式整流罩。外罩材质直接使用官方 `mat/fuxing_hao.mtl`（原厂涂装 UV）。
-- **AI重建 / AI Rebuilt**：是 / Yes（几何、内衬、材质配色与原型的 Blender 处理均由 AI 完成）。
+### CR400AF 展开式整流罩原型（v0.2 完整开罩车身）
+- **文件 / Files**：`msh/fuxing_open_body_lod0.msh(.blob)`（完整备用车身：官方原车身 + 外翻的彩色整流罩外罩，共 7354 三角面；后缩的深色内腔 856 三角面；统一角点属性共 24630 顶点），材质 `mat/fuxing_hao.mtl`（官方涂装）+ `mat/fuxing_cowl_cavity.mtl` + 自绘纯深色 `mat/tex/cowl_cavity_dark.tga`。
+- **生成脚本 / Generator**：`tools/build_fuxing_open_body_blender.py`（Blender 3.6，可复现）。初版 `tools/build_fuxing_open_cowl_blender.py` 为仅叠加鼻尖的 v0.1 原型，已进化并被取代。
+- **做法 / Method**：以 Urban Games 官方 CR400AF `front_body_lod0.msh` 的表面为素材，在 Blender 中自行生成完整车身变体：未受影响的底盘/车身三角面保持原样；鼻锥前段沿径向逐渐外翻、唇沿略向后收，切出大张口；另将鼻尖曲面沿 x 向后压缩成内凹的深色腔体，使口腔有真实深度；重联时隐藏原闭合车身并显示此变体。不包含任何第三方 mod 的几何。
+- **状态 / Status**：**结构原型 v0.2**。已从“深色凸鼻头叠加”改为真正可见的凹入式张口 + 外翻涂装罩沿；仍为简化连续的壳体变形，未细化为实车的独立分片铰接/四连杆花瓣式整流罩，也没有连续开合动画。外罩材质直接使用官方 `mat/fuxing_hao.mtl` 与原 UV。
+- **AI重建 / AI Rebuilt**：是 / Yes（几何改造、外翻/内缩造型、内衬材质与原型的 Blender 处理均由 AI 完成）。
 
 ### 其余自研代码与文档
 - Blender/Python 工具脚本、`.msh` 导出器、开发日志、资源库与核查脚本：本项目原创，采用 CC BY-NC-SA 4.0（见 `README.md`）。

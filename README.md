@@ -30,7 +30,7 @@ We choose the opposite of the domestic community's paywalled, private-group dist
 | 车钩机制逆向（节点名 + 缩放动画） | ✅ |
 | E3 整流罩+车钩整套套用，重联内侧可见车钩 | ✅ 实机确认（用户验证） |
 | 仅保留 E3 车钩总成（Blender 分离 + 导出） | ✅ 已写入 mod，待实机复验外观 |
-| 复兴号展开式整流罩（AI重建） | 🚧 首版 Blender 原型已生成并接入 mod，待实机验证与细化分片造型 |
+| 复兴号展开式整流罩（AI重建） | 🚧 v0.2 凹入式张口+外翻彩罩已接入 mod（Blender 预览通过），待实机验证；仍待细化分片铰接造型 |
 | `.msh` ↔ Blender 管线（自写解析/导出脚本） | ✅（2026-12-20 校正为 32 位索引） |
 | ModelEditor FBX 插件修复 | ✅ |
 | 官方材质回挂 → 导出 `.msh` | ⏸ 暂由 Blender 内导出器承担；ModelEditor 回挂仍待做 |
@@ -62,7 +62,7 @@ reference/  官方游戏资源（不入库，受版权保护）
 关键脚本：
 - `tools/e3_extract_coupler_blender.py` —— 在 Blender 中按连通岛从 E3 开放罩网格分离车钩总成并导出独立 `.msh`
 - `tools/apply_e3_cowl.py` —— 从官方原版 `fuxing_hao_front.mdl` 生成带联挂内侧车钩/开罩节点的头车 mdl
-- `tools/build_fuxing_open_cowl_blender.py` —— AI重建复兴号展开整流罩原型（Blender，外罩+深色内衬）
+- `tools/build_fuxing_open_body_blender.py` —— AI重建复兴号展开整流罩 v0.2：完整开罩车身变体（Blender；官方曲面外翻张口 + 后缩深色内腔）；`tools/build_fuxing_open_cowl_blender.py` 为已被取代的 v0.1 叠加原型留档
 - `tools/preview_e3_cowl.py` —— Blender 只读预览/摆位脚本
 - `tools/tf3_import_msh.py`、`tools/tf3_build_coupled.py` —— 早期探索脚本（按旧 uint16 索引解析，已废弃，仅留档）
 

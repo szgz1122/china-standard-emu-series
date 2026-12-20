@@ -552,3 +552,35 @@ ModelEditor：导入 FBX，挂官方材质参数
 5. E3 车钩仍是本地原型借用品，正式发布前替换为自建模型或取得原作者授权。
 
 **下一步**：等用户游戏内截图反馈→调整开口尺寸/位置/配色；继续 Blender 细化复兴号展开罩；最后更新 README/CREDITS 状态并推送。
+
+---
+
+### 30. v0.1 实机反馈：仍是“合上的黑鼻头” → v0.2 真正凹入开口（2026-12-20 晚）
+
+**用户实机反馈**：
+- 截图 `C:\Users\Guoya\.dsh\attachments\v1\objects\20\20b2de...png` + 录屏 `D:\windows file\Videos\obs录屏\2026-12-20 18-13-10.mp4`（9.43 s，3440×1440 HEVC）。抽帧存于 `notes\tf3_video\`（`t2_full.png`、`t2_crop_interface.png` 等）。
+- 实机中车钩与新网格已加载（说明 uint32 统一顶点格式与自绘 TGA 材质都被引擎接受），但两列车鼻尖各变成一个**前凸的深灰/黑色圆钝帽**，在接口处顶在一起，看起来仍然是闭合的，只是把原厂涂装换成了黑鼻头。用户评价：「只差展开的效果，实际还是合上的」。
+
+**根因**：v0.1 是**叠加原型**——原官方闭合车身一直可见，深色内衬做成一个比原鼻锥更大的完整凸穹顶来遮住它。该凸穹顶从开口里鼓出来并盖过外罩唇沿，视觉上必然是闭合鼻头。只要原闭合车身还在后面，遮挡物就不可能后缩。必须改为**整套车身状态切换**。
+
+**真实结构参考再确认**：
+- TravelWhale 的 FHeadO 用正确 uint32 重读渲染（`notes\tf2_ref\renders_v2\cr400afbz_HeadO,coupler_side.png` 等）：是一整个带前端开口的环形壳，深色/开口内部凹入，车钩独立伸出。我们先前将其误读为乱面花瓣。
+- 用户照片与 Wikimedia 特写显示：开口是大口暗腔，车钩在其后/其中。
+
+**v0.2 Blender 建模**（`tools\build_fuxing_open_body_blender.py`，AI重建）：
+- 不再只做叠加鼻尖，而是导出**完整备用车身** `fuxing_open_body_v2.msh(.blob)`：统计 base 6846 + outer 508 = 7354 涂装三角面（22062 角点），暗腔 856 三角面（2568 角点），合计 24630 顶点，blob 1280760 B。
+- **连续变形修正**：所有彩色外壳角点只要原位置 x≥13.35 都套用同一个 `outer_point()`（t=clamp((x-13.35)/(14.62-13.35))；径向 `f=1+0.10*t^1.4`；沿 x 略向后拉 `x'=x-0.06*t^1.6`），距边界不足的顶点 t=0 恒等，从而与未变形基体共用位置、不产生裂缝。分类上 base 取质心 x<13.35 的全部三角形（包含 13.30~13.35 带），避免与 liner 分类互斥时漏掉一圈三角形产生锯齿暗缝。
+- **暗腔内缩**：liner 只取质心 x≥13.50 的鼻尖三角面，**不再径向鼓出**（IN_SWELL=0），仅沿 x 向车尾压缩：`x'=13.50+(x-13.50)*0.50`，尖端 x 15.348→14.424。删去与 base 重合的后段无效面并避免 z-fighting。暗穹顶最高点退到彩色外罩唇沿之后约 0.2 m，从前方/斜前方看形成有深度的凹入口腔，而不是凸出的黑帽。
+- 调参历程（预览 v1→v6 均在 `notes\fuxing_ref_v2\renders_v*`）：v1 后缘裂齿 → 连续变形仍因分类带缺口/liner 半径鼓出而锯齿 → 减小/取消 liner 径向膨胀并把 liner 起点移至13.50 后，**v6 预览干净**：官方涂装浅灰外罩向前外翻成大口，深灰内凹凸腔在后，E3 灰白车钩从腔内向前伸出。预览图为纯色诊断色（真实游戏是官方红银 UV 贴图+近黑腔体+金属灰车钩）。
+- v0.1 文件 `fuxing_open_cowl_lod0.msh(.blob)`、节点 `fuxing_open_cowl_inner_fwd/bwd` 已从开发 mod 删除；旧脚本 `build_fuxing_open_cowl_blender.py` 留档但不参与新流程。
+
+**mdl 状态切换（`tools\apply_e3_cowl.py` 重写）**：
+- 原始 `front_body` 三个 LOD 节点各加**反向动画映射**：只声明 `inner_forward_parts_on` → `/vehicle/shared/ani/inner_forward_parts_off.ani`（零缩放）和 `inner_backward_parts_on` → `inner_backward_parts_off.ani`。端车时这两个 on 状态都不激活，节点无激活动画→保持原样显示（原厂红银闭合）；成为重联内侧车时对应 on 状态激活→原闭合车身整体缩为 0 隐藏。
+- 新增两个备用车身节点 `fuxing_open_body_inner_fwd`（普通 inner_forward on/off）与 `fuxing_open_body_inner_bwd`（普通 inner_backward on/off），在 lod0/lod1/lod2 **三个 LOD 都插入**，identity 变换，materials={official fuxing_hao.mtl, fuxing_cowl_cavity.mtl}，mesh=`msh/fuxing_open_body_lod0.msh`。仅内侧状态显示。
+- 车钩节点 `e3_coupler_inner_fwd/bwd` 仍在 lod0/lod1，状态同前。
+- 开发 mod 新文件：`msh\fuxing_open_body_lod0.msh`(937 B)+`.blob`(1280760 B)；沿用 `mat\fuxing_cowl_cavity.mtl` + `cowl_cavity_dark.tga`。
+- 静态校验：`e3_coupler_inner_fwd/bwd` 各2（lod0/1）；`fuxing_open_body_inner_fwd/bwd` 各3（lod0/1/2）；原始 `front_body` 节点3个均含 inner_forward/backward on→off.ani 反向映射；花括号462/462；`fuxing_open_cowl` 旧引用0。
+
+**验证状态**：Blender v6 纯色诊断预览 `notes\fuxing_ref_v2\renders_v6\openproto_side.png` / `_front34.png` / `_top.png` 显示凹入张口。**实机尚未验证**：由用户接手在游戏中重载 mod 查看（单列仍应为原厂闭合；重联接口应为外翻彩色罩沿+凹入暗腔+E3车钩）。若引擎对“原始 front_body 仅声明 on 键并映射到零动画”的行为与预期有差异，需查看实机截图调整。
+
+**下一步**：用户实机反馈 v0.2；若开口效果成立，再继续在 Blender 里从简化连续外翻升级为更接近实车的分片式罩板/铰链造型，并考虑开合过渡动画；同步更新 README/CREDITS（已先更新为 v0.2 文案）并提交推送。
