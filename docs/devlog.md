@@ -1,4 +1,4 @@
-﻿# 开发日志 / Development Log
+# 开发日志 / Development Log
 
 > **项目**：中国标准动车组系列 / China Standard EMU Series
 > **仓库**：待创建（GitHub: szgz1122）
@@ -441,3 +441,47 @@ ModelEditor：导入 FBX，挂官方材质参数
 3. 决定车钩的材质与贴图方案（复用 `fuxing_hao.mtl` 还是新建）。
 4. 修 `FbxImportPlugin` 或绕开，打通 Blender → TF3 的资产管线。
 5. 创建 GitHub 仓库，放入双语 README 与开源声明。
+
+---
+
+### 25. Blender 管线打通（2026-12-05 晚，补记）
+
+- **FBX 插件修复**：ModelEditor 日志报 `Could not load plugin name='FbxImportPlugin' ... system126`。PE 导入表确认插件依赖 `libfbxsdk`、`ICU61`、`MSVCP140` 等，DLL 都在 `model_editor\plugins\`，根因是 ModelEditor 启动时没把插件目录加入 DLL 搜索路径。解决办法：启动前 `$env:PATH = "$game;$game\model_editor\plugins;" + $env:PATH`，未复制/修改任何 DLL；日志确认 `Successfully loaded FbxImportPlugin`。
+- **只读解析 → Blender**：`tools/tf3_import_msh.py` 读取官方 `front_body_lod0.msh/.blob` 导入 Blender，导出 `export\fuxing_hao_front_body.fbx`（3551 顶点）。`.msh` 是 Lua 数据表，`.blob` 小端；count/offset 单位是字节，四组索引各指各的属性数组。
+- **Blender 脚本建模原型**（已被下面的 E3 套用方案取代，仅留档）：`tools/tf3_build_coupled.py` 先用 bmesh 删面但判据没命中（`cut faces: 0`）；改为重建 mesh 列表后成功 `CUT_FACES 228 / KEPT 15272`，加程序化方块车钩导出 `export\cr400af_coupled.fbx`（3607 顶点 / 15304 面 / 227.1 KB）。渲染图 `reference\renders\coupled_cut_v2.png`。
+- 该阶段 mod 内旧的二进制切鼻锥/自造 `sch_coupler` 试验均视为作废（备份在 `notes\mod_backup_before_e3_20261220`）。
+
+### 26. 套用 E3 现成整流罩 + 车钩及开关逻辑（2026-12-20）
+
+**新规定（写入 `AGENTS.md` 与长期记忆）**：本工作区凡涉及建模的操作一律交给专业建模软件（Blender 等），不再直接改游戏二进制数据。`.blob` 仅可只读解析用于预览；写回几何必须经建模软件或原样复制现成资产。
+
+**来源 mod**：`E3 Shinkansen`，modId `6583247`，目录 `K:\TF3Data\mod.io\10640\mods\6583247\content\vehicle\train\e3_neubau_test`（作者 e3_neubau_test_1）。
+
+**逆向结论（E3 怎么做的）**：
+- `msh\ew11_klappe_lod0.msh(.blob)` = 闭合状态鼻尖整流罩（1140 顶点，bbox x 12.21..12.72 / y ±1.05 / z 0.57..1.63，两个 submesh）。
+- `msh\ew11_klappe_offen_lod0.msh(.blob)` = **开放整流罩 + 伸出的车钩，同一个网格**（3272 顶点，bbox x 11.01..12.61 / y ±1.04 / z 0.61..1.62；submesh0 3516 索引=内衬蓝色，submesh1 23754 索引=罩体+车钩等）。顶视投影可见中央方形车钩头突出。
+- E3 头车 `e3nk_11.mdl` 在 lod0/lod1 放了 6 个节点：`FF_1_klappe`(front_forward)、`BB_1_klappe`(back_backward)、`FB_1_klappe`(front_backward)、`BF_1_klappe`(back_forward) 四个闭合罩；`IF_1_klappe_offen`(inner_forward，前向内侧)、`IB_1_klappe_offen`(inner_backward，反向内侧) 两个开放罩+车钩。材质 `mat/e3k_lack_11.mtl`（主漆，贴图在 `mat\tex\`）+ `mat/e3_palette_0.mtl`。
+- 开关逻辑来自官方 `base\content\vehicle\train\shared.zip :: shared/transformator_train.script.tl` → `scripts\transformator_util.tl` 的 `addAnimationStatesRailVehicles(side, reversed, transfsOutput)`：
+  - `side[1]/side[2]` 表示车辆两端在整列中是否暴露为端部；
+  - `front_forward_parts_on`、`back_backward_parts_on` 等只在对应端为外露端且方向匹配时 on；
+  - 两端都不外露（联挂后处于整列内部，即重联接口两侧的端车）时才点亮 `inner_forward_parts_on` 或 `inner_backward_parts_on`（取决于朝向）；
+  - `has_previous_on/off`、`has_next_on/off` 则是「有没有前/后节车」的独立动画状态，E3 未用它们做这套罩子。
+- 这些 `*_parts_on/off.ani` 都是缩放开关（on=单位矩阵，off=3×3 全零把节点缩到不可见）。本 mod 的 `content\vehicle\shared\ani` 里 12 个文件齐全。
+
+**本次改动**：
+1. 备份旧 mod → `notes\mod_backup_before_e3_20261220`（464 files）。
+2. `mods\china_standard_emu_dev\content\vehicle\train\cr400af_coupled` 清空后从 `reference\official\fuxing_hao` 原样重建（227 files，`front_body_lod0.msh/.blob` 与官方 MD5 一致），保留自定义 `cr400af_coupled.mu.lua`（8 车：front T, m1 T, m2 T, m1 F, m1 T, m2 F, m1 F, front F）与 `strings.json`（CR400AF 重联）。
+3. 原样复制 E3 资产进开发 mod（未改一字节）：`msh\ew11_klappe_offen_lod0.msh(.blob)`、`mat\e3k_lack_11.mtl`、`mat\e3_palette_0.mtl`、`mat\tex\` 下 6 张贴图（e3k_lack_11_albedo.dds 约 10.7MB、e3k_lack_11_mga.dds、e3n_white.dds、e3n_flat_normal.dds、e3_palette_farbe.dds、e3_palette_mga.dds）。闭合罩 `ew11_klappe_lod0` 未放入 mod。
+4. `tools\apply_e3_cowl.py`：以官方 `fuxing_hao_front.mdl` 为输入，在 lod0、lod1 的 `children` 末尾各插入 `IF_1_klappe_offen`（绑定 `inner_forward_parts_on/off`）与 `IB_1_klappe_offen`（绑定 `inner_backward_parts_on/off`），材质/网格指向上面的 E3 文件；变换 `transf = { 1.15,0,0,0, 0,1.15,0,0, 0,0,1.15,0, 1.94,0,-0.342,1 }`（统一放大 1.15 并平移）。输出行数 977 → 1057。
+5. 闭合态不挂 E3 小罩：Fuxing 鼻锥比 E3 罩大，Blender 预览里 E3 闭合罩 0.9 缩放被完全包在官方鼻锥内部、1.08 缩放仅露出一点，因此单组运行时保持官方原鼻锥即可；仅「联挂内侧」显示 E3 开放罩+车钩。
+
+**验证**：
+- Blender 只读预览 `tools\preview_e3_cowl.py` 输出在 `notes\e3fit\`：`e3fit_openA_side.png` / `_front.png` / `_topview.png` 显示 E3 开放罩+车钩套在 CR400AF 鼻尖外；`e3fit_closedD/E/F_side.png` 为闭合罩贴合试验（被包住，弃用）。预览中车身纯灰、E3 分色（蓝/橙）只为辨认部件；实际游戏使用 E3 自带贴图（蓝紫/橙涂装，与红神龙涂装不一致，属原型阶段已知问题）。
+- 启动游戏（PID 41648，借 Steam 启动），加载存档「新日本」成功；`settings.lua` 的 `activeModsState` 已含 `china_standard_emu_dev`；stdout 中没有指向 `fuxing_hao_front.mdl` / `ew11_klappe_offen` / `e3k_lack_11` / `cr400af` 的错误或被移除记录；出现的 `referenced model not found` 属于 `MJ1989C_787PACK_1` 等其他 mod。
+- **尚未验证**：游戏内实际购买/联挂两列 CR400AF 重联，肉眼确认内侧端亮起开放罩+车钩。用户已接手键盘，界面测试暂停。
+
+**下一步**：
+1. 在存档中购两列「CR400AF 重联」并挂接，确认仅接口两端出现 E3 开放罩+车钩；单列时不可见。
+2. 若尺寸/位置不理想，只调 mdl 的 `transf`（Blender 预览迭代），不动网格。
+3. 后续用 Blender 把开放罩换成 CR400AF 自身材质/配色，或制作 Fuxing 专用整流罩开合形态，替代 E3 涂装外观。
+4. 将新脚本与文档提交并推送到 GitHub。
