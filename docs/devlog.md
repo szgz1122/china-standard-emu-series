@@ -485,3 +485,70 @@ ModelEditor：导入 FBX，挂官方材质参数
 2. 若尺寸/位置不理想，只调 mdl 的 `transf`（Blender 预览迭代），不动网格。
 3. 后续用 Blender 把开放罩换成 CR400AF 自身材质/配色，或制作 Fuxing 专用整流罩开合形态，替代 E3 涂装外观。
 4. 将新脚本与文档提交并推送到 GitHub。
+
+---
+
+### 27. 实机确认整套 E3 方案 + 资源库/署名/二代调研（2026-12-20 晚）
+
+**实机反馈**：用户截图确认两列 CR400AF 重联时接口处出现 E3 的蓝紫色开放整流罩+车钩，单列时不可见——`inner_forward_parts_on/off`、`inner_backward_parts_on/off` 套用成功。下一步按用户要求：删掉 E3 整流罩只保留车钩；重建 CR400AF 自己的展开整流罩；调研 TF2。
+
+**新增文档**：
+- `docs/通用调用资源库.md`：登记 china-emu.cn（附版权限制：头像有著作权、不接受投稿、不得用于短视频等；仅作技术资料查询入口）、本机工具路径、TF2 官方/工坊路径、TF3 E3 来源、引用署名规则。
+- `CREDITS.md`（中英双语）+ `AGENTS.md` 新增规则：使用第三方素材/思路必须署名；仅借鉴思路而自建的几何标 **AI重建 / AI Rebuilt**；TF2 mod 走 Steam 创意工坊（AppID 1066780）。
+
+**TF2 调研结论**：
+- 安装 `E:\SteamLibrary\steamapps\common\Transport Fever 2`；工坊 `E:\SteamLibrary\steamapps\workshop\content\1066780\<id>`（416 个条目）。游戏目录 `mods\` 只有官方战役包，不是工坊 mod 位置。
+- 官方 `res\models\model.zip` 有早期 `asia\fuxing_hao_front_v2.mdl`（仅车门动画、无车钩/开罩节点）；官方 `mesh.zip` 只有 `lm_68_v2` 等地车零部件。TF2 的朝向相关零件靠节点名约定（如 `FF_`/`IF_`），TF3 则用显式 `animations`。
+- 工坊参考 **Fuxing Hao CR400AF-BZ（ID 2844084932，TravelWhale）**：头车 mdl 有 `FHead`(闭合鼻尖罩 .msh 约355顶点) / `FHeadO`(张开后的环形开口罩 .msh 约376顶点) / `coupler.msh`(独立车钩约636顶点)。其脚本/车身有编译字节码与混淆，仅只读观察。将 `FHeadO+coupler` 用 Blender 渲染参考图见 `notes\tf2_ref\renders_v2\`（提示：TF2 该模型文件同样是 uint32 索引，早期按 uint16 读会得到假的花瓣乱面）。
+- 其它已勘察：TF2 工坊 2855857829（Gombe，E3/E4，独立 `E3_coupler_fr_lod0.msh` 等，坐标 x -10.225..12.224 是含长拉杆的总成，未取用）、2932814024/2946443355（TravelWhale，带 `OpenedheadF/B`）、2304974291（Johnny005611，旧 CR400AF 无开罩动画）。**未复制 TravelWhale/Gombe 的任何几何或贴图**，仅作造型与分件参考。
+
+**真实参考**：
+- 用户相册照片（已存 `notes\ref_real_cowl_photo.jpg` 及裁剪 `_crop.png`/`_zoom.png`）：站台实拍重联 CR400AF，鼻罩张开形成大口，露出深色机械腔、两车车钩与红色手柄。
+- Wikimedia Commons：`201805 CR400AF-2053 & 2037 Coupling.jpg`（MNXANL，CC BY-SA 4.0，`notes\web_refs\wikimedia\cr400af_ref_0.jpg`）重联运行；`Couplers of CR400AF-0207 and CR400BF-0503 (20170307100652).jpg`（N509FZ，CC BY-SA 4.0，`cr400af_ref_1.jpg`）车钩正面特写。
+- 人民日报/中国铁路 2019-03-11 文章（`notes\web_refs\peopleapp_...`）：CR400BF 开罩实拍与说明。所有外部图片只在 ignored 的 `notes/` 中作研究，不入库不进 mod。
+
+---
+
+### 28. 仅保留 E3 车钩总成（Blender 分离，2026-12-20）
+
+**重要格式校正**：TF3 0.3（以及上述 TF2 工坊模型）的 `.msh` 索引是 **uint32**，不是 uint16。此前按 uint16 解析 E3 开放罩会得到“全部退化三角形”的假拓扑（也解释了早期 Blender 预览里的噪点/错误面）。改为 uint32 后：
+- E3 `ew11_klappe_offen_lod0.msh`：3272 顶点，submesh0 586 三角面（e3k_lack_11 涂装材质）、submesh1 3959 三角面（e3_palette_0 材质），合计 144 个连通岛。官方 `front_body_lod0.msh` 同样应为 uint32：23250 索引=7750 三角面，且 position/normal/tangent/uv0 各有独立顶点池与索引流。
+- ⚠️ `tools\tf3_import_msh.py`、`tools\tf3_build_coupled.py` 为早期按 uint16 写的探索脚本，结论作废，仅留档；现行脚本已用 uint32。
+
+**Blender 分离**：`tools\e3_extract_coupler_blender.py`（在 Blender 3.6 `--background` 中运行，bmesh 建网格→按顶点邻接连通岛→删除非车钩岛→保存 .blend→导出）：
+- 判据：仅保留整体落在中央带 `|y| <= 0.26 m` 的连通岛。结果：保留 **122 岛 / 1636 顶点 / 1976 三角面**，删除 22 岛（701 顶点外罩主壳、蓝色内衬板、侧边饰条、后端圆环等）。
+- 输出（全部为 submesh1 的 palette 材质）：开发 mod `msh\e3_coupler_lod0.msh(.blob)`（632 B + 102240 B；uint32 索引；原法线/位置/切线/UV 按顶点重排保留）；`notes\e3_ref\e3_coupler_only.blend`。
+- Blender 验证渲染 `notes\e3_ref\renders_coupler\e3coupler_side.png`（素模）与 `notes\e3_ref\renders_coupler_tex\e3coupler_tex_side.png`（调色板贴图）：可见独立拉杆、上方导向托架、钩头和风管/接头，确认为车钩总成，不再带任何紫色细长新干线罩壳。
+- `tools\apply_e3_cowl.py` 更新：从官方原版 mdl 生成时只插入 `e3_coupler_inner_fwd` / `e3_coupler_inner_bwd`（后改为同时插入下面复兴号开罩节点），材质只用 `mat/e3_palette_0.mtl`，变换仍 `s=1.15, tx=1.94, tz=-0.342`。
+- 从开发 mod 删除：`msh\ew11_klappe_offen_lod0.msh(.blob)`、`mat\e3k_lack_11.mtl`、`mat\tex\e3k_lack_11_albedo.dds`（约10.7MB）、`mat\tex\e3k_lack_11_mga.dds`。保留 E3 palette 材质与 4 张贴图（e3_palette_farbe/mga、e3n_white、e3n_flat_normal）。
+
+---
+
+### 29. 复兴号展开整流罩首版原型（AI重建，2026-12-20）
+
+**性质**：自己动手的 Blender 程序化重建，**AI重建 / AI Rebuilt**，未取任何 mod 的顶点/贴图。造型启发来自 TravelWhale 的 FHeadO（环形开口罩）与用户/维基实拍（鼻尖罩张开露出深色腔与车钩）。**目前是 v0.1 简化原型：官方鼻锥壳前段外扩+前端开口+暗色内衬，并非实车多片连杆花瓣的精确复制。**
+
+**脚本**：`tools\build_fuxing_open_cowl_blender.py`（Blender 3.6）。
+- 读取官方 `reference\official\fuxing_hao\msh\front_body_lod0.msh`（7750 面）的四个属性池与索引流，按三角形角点统一属性。
+- **外罩（submesh0，材质 `mat/fuxing_hao.mtl`）**：取三角面质心 x≥13.35 且不触及 x≥14.62 的面 → 508 三角面（1524 角点）；沿鼻轴 (y=0, z=0.96) 径向放大 `f=1.02+0.06*t^1.4`，t 从后端 0 到开口端 1，使外罩始终略大于原闭合车身，前端形成椭圆张口。保留官方 UV/法线/切线 → 游戏里直接显示官方红银涂装。
+- **深色内衬（submesh1，材质 `mat/fuxing_cowl_cavity.mtl`）**：取质心 x≥13.30 的完整鼻尖壳 924 三角面（2772 角点），径向 `f=0.98+0.062*t^0.8`（后端藏于外罩内、开口处约1.024>原表面、尖端约1.042），遮住后面仍然闭合的官方鼻尖，形成暗色口腔。
+- 导出统一顶点池格式 `.msh`（4296 角点顶点，uint32 索引，223392 B blob），同时保存真实 Blender 对象 `.blend`。
+- 新材质：`fuxing_cowl_cavity.mtl` 基于 mod 已有的 `e3_palette_0.mtl` 结构，`map_albedo` 指向自绘纯深色 `mat\tex\cowl_cavity_dark.tga`（32×32 RGBA，4140 B），其余使用已有 e3n_white/e3_palette_mga/e3n_flat_normal 贴图。
+
+**产物**：
+- `notes\fuxing_ref\fuxing_open_cowl_proto.msh(.blob)`、`fuxing_open_cowl_proto.blend`
+- 预览（原闭合车身灰模 + 新开罩 + E3 车钩按 mdl 变换摆放，EEVEE 纯色诊断图）：`notes\fuxing_ref\proto_renders_v4\openproto_side.png` / `_front34.png` / `_top.png`。颜色为诊断色（外罩浅灰、内衬深灰、车钩金属灰），游戏实际是官方红银涂装+深色腔+E3 灰白车钩。早期 v1~v3 因内衬/外罩径向次序与后缘锯齿暴露，均已弃用。
+- **已接入开发 mod**（由 `tools\apply_e3_cowl.py` 从官方原版 mdl 重新生成）：
+  - `msh\fuxing_open_cowl_lod0.msh(.blob)`、`mat\fuxing_cowl_cavity.mtl`、`mat\tex\cowl_cavity_dark.tga`。
+  - `fuxing_hao_front.mdl` 的 lod0/lod1 各新增 `fuxing_open_cowl_inner_fwd`（`inner_forward_parts_on/off`）与 `fuxing_open_cowl_inner_bwd`（`inner_backward_parts_on/off`），identity 变换，materials={official fuxing_hao.mtl, fuxing_cowl_cavity.mtl}。
+  - 最终 mdl 校验：4 类节点各出现 2 次（lod0/lod1），花括号 431/431，`ew11_klappe` 旧引用 0。
+- **验证状态**：仅完成 Blender 预览和静态校验；我们启动游戏加载时，**用户明确表示“游戏内验证交给我”，因此新原型与 TGA 材质在游戏中的实际加载/着色/开罩外观尚未由 AI 确认**。用户可在游戏中重联查看：预期接口处不再有紫色 E3 罩，只剩 E3 灰白车钩 + 复兴号原涂装外罩围成的深色抽口。
+
+**已知限制/后续**：
+1. 首版原型只是环形开口，不是实车多片铰接/四连杆展开造型；下一步在 Blender 中按真实照片进一步细分罩板、加转轴/折边/内部结构。
+2. 当前是静态开/关状态切换（沿用 E3 的 `inner_*_parts_on/off` 隐藏显示），无连续开合动画。
+3. 外罩仅覆盖鼻尖前段并整体略外扩 2%→8%，后缘是原网格三角边界，可能有轻微接缝；只挂在 head mdl lod0/lod1，lod2 未做。
+4. 若 TGA 内衬材质在引擎中不加载，可退回用已验证的 DDS/TGA 或改用现成深色材质。
+5. E3 车钩仍是本地原型借用品，正式发布前替换为自建模型或取得原作者授权。
+
+**下一步**：等用户游戏内截图反馈→调整开口尺寸/位置/配色；继续 Blender 细化复兴号展开罩；最后更新 README/CREDITS 状态并推送。

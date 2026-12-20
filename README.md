@@ -28,10 +28,12 @@ We choose the opposite of the domestic community's paywalled, private-group dist
 | 项目立项、环境调查 | ✅ |
 | 官方模型提取与格式解析 | ✅ |
 | 车钩机制逆向（节点名 + 缩放动画） | ✅ |
-| `.msh` ↔ Blender 管线（自写解析脚本） | ✅ |
+| E3 整流罩+车钩整套套用，重联内侧可见车钩 | ✅ 实机确认（用户验证） |
+| 仅保留 E3 车钩总成（Blender 分离 + 导出） | ✅ 已写入 mod，待实机复验外观 |
+| 复兴号展开式整流罩（AI重建） | 🚧 首版 Blender 原型已生成并接入 mod，待实机验证与细化分片造型 |
+| `.msh` ↔ Blender 管线（自写解析/导出脚本） | ✅（2026-12-20 校正为 32 位索引） |
 | ModelEditor FBX 插件修复 | ✅ |
-| 鼻锥开口 + 车钩建模（Blender 脚本化） | ✅ |
-| 官方材质回挂 → 导出 `.msh` | 🚧 进行中 |
+| 官方材质回挂 → 导出 `.msh` | ⏸ 暂由 Blender 内导出器承担；ModelEditor 回挂仍待做 |
 
 第一版目标：**CR400AF 重联**——官方头车基础上开口、装车钩、重联可见。
 
@@ -41,6 +43,7 @@ We choose the opposite of the domestic community's paywalled, private-group dist
 
 ```
 docs/       开发日志与设计文档
+            （含 通用调用资源库.md、CREDITS 见根目录）
 tools/      Blender / Python 工具脚本（均为可复现的开源脚本）
 export/     中间产物（FBX 等，体积大者不入库）
 notes/      本机运行日志（不入库）
@@ -57,8 +60,11 @@ reference/  官方游戏资源（不入库，受版权保护）
 - **Teal** —— 游戏逻辑脚本（后续阶段）
 
 关键脚本：
-- `tools/tf3_import_msh.py` —— 解析 TF3 网格并导入 Blender
-- `tools/tf3_build_coupled.py` —— 切鼻锥开口 + 生成车钩 + 导出 FBX
+- `tools/e3_extract_coupler_blender.py` —— 在 Blender 中按连通岛从 E3 开放罩网格分离车钩总成并导出独立 `.msh`
+- `tools/apply_e3_cowl.py` —— 从官方原版 `fuxing_hao_front.mdl` 生成带联挂内侧车钩/开罩节点的头车 mdl
+- `tools/build_fuxing_open_cowl_blender.py` —— AI重建复兴号展开整流罩原型（Blender，外罩+深色内衬）
+- `tools/preview_e3_cowl.py` —— Blender 只读预览/摆位脚本
+- `tools/tf3_import_msh.py`、`tools/tf3_build_coupled.py` —— 早期探索脚本（按旧 uint16 索引解析，已废弃，仅留档）
 
 ---
 
@@ -77,7 +83,15 @@ reference/  官方游戏资源（不入库，受版权保护）
 
 ## 致谢 / Credits
 
-- **桃粉达使** —— 提出「Blender 建模 + 官方编辑器上材质」的管线思路
+完整署名、许可与「AI重建」说明见 **[CREDITS.md](CREDITS.md)**；资料入口见 **[docs/通用调用资源库.md](docs/通用调用资源库.md)**。
+Full attribution, licenses and the **AI Rebuilt** label are documented in [CREDITS.md](CREDITS.md).
+
+- **E3 Shinkansen**（TF3 mod.io ID 6583247，作者 **tearded / Max**）—— 车钩总成几何、材质与联挂内侧动画思路；当前仅本地原型验证，发布前需授权或替换
+- **TravelWhale** —— TF2 创意工坊 *Fuxing Hao CR400AF-BZ*（ID 2844084932）：闭合罩/张开罩/独立车钩分件的**思路启发**，未使用其几何或贴图；复兴号开罩为 **AI重建**
+- **Gombe**（TF2 工坊 E3/E4 车模）、**Johnny005611**（TF2 工坊 CR400-AF）—— 结构调研参考，未取用素材
+- **桃粉达使** —— 提出「Blender 建模 + 官方材质」的管线思路
+- **MNXANL / N509FZ**（Wikimedia Commons，CC BY-SA 4.0）与 **中国铁路**公开报道、用户本人照片 —— 仅作造型参考，未打包图片
+- [china-emu.cn](https://www.china-emu.cn/)（慧伊创新科技（北京）有限公司）—— 动车组技术资料查询入口
 - Urban Games / Transport Fever 3 社区
 
 ---
