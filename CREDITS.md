@@ -39,6 +39,26 @@ This project credits openly. Below we distinguish **assets actually borrowed/ada
 
 ---
 
+## 2B. 已收到、待后续使用的第三方素材 / Received for future use (not integrated yet)
+
+### 桃粉达使 — 车钩建模与 PBR 贴图礼赠（2026-12-20 收到）
+- **贡献者 / Contributor**：**桃粉达使**（另一位创作者，亦为本项目 Blender 管线思路的最初提出者）
+- **收到日期 / Received**：2026-12-20 傍晚，经微信传输，由用户转交
+- **本地归档位置 / Local archive**（`reference/` 已被 `.gitignore` 排除，未上传到公开仓库）：
+  `reference/third_party/taofendashi_coupler_cg01_2026-12-20/`（含 `INTAKE.md` 清单与原文件 SHA-256）
+- **文件 / Files**（原名原样保存，仅复制未改动）：
+
+| 文件 | 大小 | SHA-256 | 用途（按文件名，尚未打开验证） |
+|---|---:|---|---|
+| `cg01.fbx` | 113,680 B | `655D8A5BD089BB77D6721189AC9124C7BF87E4F87AAE1D10EF913C2427F9E396` | 车钩建模文件（FBX） |
+| `cg_m_r_ao.dds` | 2,796,344 B | `1748D78FDDC6ECB42559448E75B3C90055B7CE70DEFA86342731A019041155A7` | 金属粗糙度 / AO（Metal-Roughness-AO）贴图 |
+| `cg_normal.dds` | 5,592,560 B | `6A8111AB4736F6233FC13C351D63675CD95C5D48915AB5F2E3F05EDAE5129019` | 法线贴图 |
+| `cg_coior.dds` | 2,796,344 B | `823801B14F98E133D1E95A1513A0AEA3132BB4BC9B60B77DC2680F7F7CB07002` | 颜色贴图（保留原作者文件名拼写 `coior`） |
+
+- **当前状态 / Status**：**已封存，待用户日后有时间再处理/加入 mod**。目前没有导入 Blender、没有转换格式、没有修改或使用于任何网格/材质/游戏文件。版权归桃粉达使所有；日后启用时继续在此处及开发日志中署名。
+
+---
+
 ## 3. 仅参考思路或造型的资料（未复制其资产）/ References for ideas & looks only
 
 | 来源 | 作者 | 借鉴了什么 | 是否使用其几何/贴图 |
