@@ -30,7 +30,7 @@ We choose the opposite of the domestic community's paywalled, private-group dist
 | 车钩机制逆向（节点名 + 缩放动画） | ✅ |
 | E3 整流罩+车钩整套套用，重联内侧可见车钩 | ✅ 实机确认（用户验证） |
 | 仅保留 E3 车钩总成（Blender 分离 + 导出） | ✅ 已写入 mod，待实机复验外观 |
-| 复兴号展开式整流罩（AI重建） | 🚧 v0.2 凹入式张口+外翻彩罩已接入 mod（Blender 预览通过），待实机验证；仍待细化分片铰接造型 |
+| 复兴号展开式整流罩（AI重建） | ✅ v0.2 凹入式张口+外翻彩罩实机效果确认（用户截图）；v0.3 收紧 `metadata.extent.bbMax.x` 到 14.5644 拉近连挂间距，待实机复验；仍待细化分片铰接造型 |
 | `.msh` ↔ Blender 管线（自写解析/导出脚本） | ✅（2026-12-20 校正为 32 位索引） |
 | ModelEditor FBX 插件修复 | ✅ |
 | 官方材质回挂 → 导出 `.msh` | ⏸ 暂由 Blender 内导出器承担；ModelEditor 回挂仍待做 |

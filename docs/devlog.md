@@ -584,3 +584,22 @@ ModelEditor：导入 FBX，挂官方材质参数
 **验证状态**：Blender v6 纯色诊断预览 `notes\fuxing_ref_v2\renders_v6\openproto_side.png` / `_front34.png` / `_top.png` 显示凹入张口。**实机尚未验证**：由用户接手在游戏中重载 mod 查看（单列仍应为原厂闭合；重联接口应为外翻彩色罩沿+凹入暗腔+E3车钩）。若引擎对“原始 front_body 仅声明 on 键并映射到零动画”的行为与预期有差异，需查看实机截图调整。
 
 **下一步**：用户实机反馈 v0.2；若开口效果成立，再继续在 Blender 里从简化连续外翻升级为更接近实车的分片式罩板/铰链造型，并考虑开合过渡动画；同步更新 README/CREDITS（已先更新为 v0.2 文案）并提交推送。
+
+---
+
+### 31. v0.2 实机确认 + v0.3 收紧连挂间距（2026-12-20 晚）
+
+**实机确认（用户反馈）**：两张实机截图（`C:\Users\Guoya\.dsh\attachments\v1\objects\e2\e2059f4b...png` 原截图、`2c\2c756289...png` 为用户的 PS 修改目标图）显示 v0.2 成功：重联两侧原厂红银涂装鼻罩前段外翻成张开嘴沿，内部是凹入深色腔体，E3 车钩位于接口中间；端车仍闭合原厂。用户评价「效果终于对了」「祝贺我们两个」。v0.2 的动画状态切换（原 front_body 反向 on→zero 隐藏、开罩完整车身替换）与 Blender 导出格式均实机通过。
+
+**新需求**：把两车纵向间距拉近，如图2（用户用 PS 将右侧车整体左移，使两罩沿几乎贴近、车钩结构在中间相接；图2非游戏原图）。
+
+**依据**：TF3 Wiki Model Definition `.mdl` → Metadata → **Extent**：`extent` 是模型用于模拟的尺寸，例如车辆长度，使车钩正确挂接（"dimensions of the model for simulation purposes, e.g. the length for the simulation of vehicles, so the couplers attach properly"）。官方头车 `metadata.extent.bbMax.x = 15.3484` 对应原厂闭合鼻尖；我们的开罩彩罩实际最前到 `x = 14.5344`（由 mod 网格解析得到；暗腔内缩尖端 max x=14.424；E3 车钩按 s=1.15,tx=1.94,tz=-0.342 变换后世界范围 x=14.629..16.44、y±0.299、z0.455..1.268）。官方 extent 比可见罩沿每端多约0.814m；若连挂中心距由两车相对端 extent 相加，则原罩沿间隙=2×(15.3484-14.5344)=1.628m。后部 `bbMin.x=-12.5766` 及中间车 extent 不动，车内编组间距不受影响。
+
+**v0.3 改动**（`tools\apply_e3_cowl.py`）：
+- 新增常量 `COUPLING_EXTENT_X = 14.5644`，`tighten_coupling_extent()` 从官方 mdl 精确定位并替换 `metadata.extent.bbMax.x`（原值15.3484只匹配一次）。开发 mod 的 `fuxing_hao_front.mdl` 第710–711行现为 `extent = { bbMax = { 14.5644, 1.66176, 4.18534, }, ... }`；y/z和bbMin及中间车均未动。
+- 预计连挂中心距 = 2×14.5644 = 29.1288 m；两罩沿合计跨度 = 2×14.5344 = 29.0688 m → **罩沿间隙约0.06m**（原约1.628m，每车向中心靠拢约0.784m，两车合计缩短约1.568m）。给嘴沿留0.06m余量避免穿模抖动。
+- 取舍：单列闭合状态实际鼻尖 x=15.3484，声明 simulation extent 到14.5644 会少计约0.784m/端（总车长约少1.57m，约0.75%），仅影响模拟长度/车钩挂接点，不影响网格显示；`boundingInfo.bbMax.x=37` 足够大仍渲染。若实机发现车长/位置异常可回调该常量。
+- 重新生成后校验：mdl 无15.3484残留；相对官方版本 diff 243 insertions/1 deletion（1 deletion 即 extent.x）；花括号仍配对。未修改任何二进制或 Blender 网格。
+- **验证状态**：数值推算与静态校验完成；**实机间距效果待用户重载 mod 验证**。若间距还不够近/太近，只需调 `COUPLING_EXTENT_X`（eg. 减到14.5344左右即理论贴合）；也可后续把罩沿/车钩前伸做造型微调。
+
+**下一步**：等用户 v0.3 实机截图；满意后继续细化实车分片式活动罩（铰链/花瓣结构、真正的开合动作）或推进自建车钩替换 E3 借用品；提交推送 v0.3。

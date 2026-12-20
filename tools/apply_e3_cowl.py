@@ -25,6 +25,22 @@ S = 1.15
 TX = 1.94
 TZ = -0.342
 
+# v0.3: coupling distance. Official metadata.extent.bbMax.x = 15.3484 (closed nose tip).
+# Open-body coloured lip actually reaches only x = 14.5344. The simulation uses metadata
+# extent as the vehicle length so facing extents define the gap when two units couple.
+# Setting bbMax.x to 14.5644 leaves ~0.06 m clearance between the two flared lips:
+#   centre distance = 2 * 14.5644 = 29.1288 ; lips span 2 * 14.5344 = 29.0688 -> gap 0.06 m.
+# (Single closed cars visually overhang this declared extent by ~0.78 m at the nose; their
+#  rear extent is untouched so spacing of cars inside one unit is unchanged.)
+COUPLING_EXTENT_X = 14.5644
+
+def tighten_coupling_extent(text):
+    pat = re.compile(r'(extent\s*=\s*\{\s*\n\s*bbMax\s*=\s*\{\s*)15\.3484(\s*,)')
+    out, n = pat.subn(lambda m: m.group(1) + str(COUPLING_EXTENT_X) + m.group(2), text, count=1)
+    if n != 1:
+        raise SystemExit("metadata extent.bbMax.x official value not found exactly once")
+    return out
+
 def anim_line(prefix, i3, i4, state_key, file_state):
     return (
         f"{i3}{prefix}_{state_key} = {{\n"
@@ -94,6 +110,7 @@ def main():
     crlf = "\r\n" in text
     t = text.replace("\r\n", "\n")
     t = hide_when_inner(t)
+    t = tighten_coupling_extent(t)
     anchor = '\n\t\t\t\t\t},\n\t\t\t\t\tname = "RootNode",'
     parts = t.split(anchor)
     if len(parts) != 4:
@@ -110,6 +127,6 @@ def main():
     if crlf:
         out = out.replace("\n", "\r\n")
     io.open(dst, "w", encoding="utf-8", newline="").write(out)
-    print("v0.2: inverted original front_body animations (3 lods); inserted coupler (lod0/1) + open-body replacement nodes (lod0/1/2) into", os.path.basename(dst))
+    print("v0.3: metadata extent.bbMax.x -> 14.5644 (tight coupling); inverted original front_body animations (3 lods); inserted coupler (lod0/1) + open-body replacement nodes (lod0/1/2) into", os.path.basename(dst))
 
 main()
